@@ -1,7 +1,6 @@
 # =====================================================================
-# INTENTIONALLY VULNERABLE CODE - LAB / SANDBOX USE ONLY.
-# CM-0001 / CWE-89: search_items() builds SQL with an f-string.
-# Reference fix: patches/CM-0001-sqli.diff
+# REMEDIATED CODE - Lab07 Watchlist Service
+# CM-0001 / CWE-89: Parameterized query in search_items().
 # =====================================================================
 """Database access for the watchlist.
 
@@ -291,12 +290,12 @@ def search_items(source: str, db_path: Optional[str] = None) -> list[dict]:
     """Return the catalog items that come from one source (youtube, podcast, website)."""
     conn = _connect(db_path)
     try:
-        # VULNERABLE (CWE-89): user input is interpolated into the SQL text.
+        # Parameterized query: the driver binds source as data, never as SQL.
         query = (
             f"SELECT {ITEM_COLUMNS} "
-            f"FROM items WHERE source = '{source}' ORDER BY id"
+            "FROM items WHERE source = ? ORDER BY id"
         )
-        rows = _run(conn, query)
+        rows = _run(conn, query, (source,))
         return [_to_item(row) for row in rows]
     finally:
         conn.close()
